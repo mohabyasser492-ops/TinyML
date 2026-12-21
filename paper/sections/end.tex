@@ -1,0 +1,11 @@
+\clearpage
+\section*{Limitations}
+The split contains 360 test digits and may share writers with training. Generalization to new writers is unknown. Real sensors can produce nonzero stuck values, adjacent failures or shifts. We studied one family of faults, three dense layouts and two learning rates. Only fixed-width controls isolate precision. Quantization-aware training or convolutional features could change the ranking.
+
+The emulator omits interrupts, peripherals, bootloader, sensor acquisition and the Arduino runtime. Compiler options affect memory. The stack estimates cover observed activity and the traces sample three inputs per layout. Physical latency, energy, battery life and complete application memory remain unmeasured. A wrong digit could cause an incorrect meter entry. Deployment would require independent validation, error detection and human confirmation. We collected no new personal records.
+\ifanonymous\else
+\section*{Author Contributions}
+\credits
+\fi
+\section*{LLM-Use Statement}
+OpenAI ChatGPT (Codex), a large language model (LLM), assisted with study design, literature review, code, execution, emulation, analysis, writing, graphics and the talk. The calculations use recorded experiments. The authors are responsible for reviewing the code, evidence and citations before submission.

@@ -1,0 +1,27 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[textwidth=5.5in,textheight=9in,centering]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,times,microtype,booktabs}
+\usepackage[hidelinks]{hyperref}
+\input{team}
+\title{TinyML at 1,952 Bytes\\\large A comparison of weight precision and missing-column training}
+\author{\teamnames}\date{}
+\begin{document}
+\maketitle
+\paragraph{Problem and question.}
+A small offline digit reader has room for fewer than two kilobytes of model data. A failed input column can remove part of a handwritten stroke. Under the same exact storage budget, should the designer increase the number of hidden units, preserve more bits per weight, or train specifically for this fault?
+\paragraph{Hypotheses.}
+Wider 4-bit networks may improve clean accuracy over narrow 8-bit networks. A mixed allocation may preserve more accuracy when a column disappears. We also expect training with missing columns to help more under that fault than training with the same number of randomly scattered missing values.
+\paragraph{Related work and contribution.}
+\href{https://arxiv.org/abs/1709.01134}{Mishra et al. (2017)} study width and low precision.
+\href{https://arxiv.org/abs/2008.09916}{Chin et al. (2020)} align models by size.
+\href{https://arxiv.org/abs/1905.13082}{Rusci et al. (2019)} target microcontroller memory constraints.
+\href{https://arxiv.org/abs/1708.04896}{Zhong et al. (2017)} erase regions during training.
+Our empirical extension counts biases and scaling constants in each exported model and tests every possible missing-column position with an equal-count erasure control.
+\paragraph{Data and comparisons.}
+We use 1,797 handwritten digits from \href{https://doi.org/10.24432/C50P49}{UCI} via scikit-learn with a fixed stratified split of 1,077 training, 360 validation and 360 test images. Two-hidden-layer classifiers use widths $(20,16)$ at 8/8/8 bits, $(29,20)$ at 4/8/8 and $(40,16)$ at 4/4/4. Each export uses 1,952 bytes. Compare unaugmented, scattered-pixel and column training. Convert the same mixed checkpoints at other precisions to isolate later-layer effects.
+\paragraph{Evaluation and compute.}
+Ten seeds, two learning rates, three layouts and three training policies give 180 CPU fits of 80 epochs. Reserve one hour on a four-worker CPU host including verification. Select rates on validation data only. Report clean accuracy and mean accuracy over eight missing columns, sample standard deviations, paired tests, byte counts and multiply-accumulates. Check C and emulated Cortex-M4 outputs against Python. Inspect memory and failed cases. Device timing requires separate hardware.
+\paragraph{Target and fallback.}
+The prospective target is \href{https://icml.cc/Conferences/2027/CallForPapers}{ICML 2027}. The fallback is a future edition of \href{https://cvpr.thecvf.com/Conferences/2026/Workshops}{Efficient Deep Learning for Computer Vision at CVPR}, subject to a confirmed call and the course deadline. Any submission requires instructor approval.
+\end{document}

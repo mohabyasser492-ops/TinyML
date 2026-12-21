@@ -1,0 +1,39 @@
+{
+  "memory": {
+    "narrow": {
+      "flash": 2408,
+      "model": 1952,
+      "overhead": 456,
+      "static": 144,
+      "trace_sp": 28,
+      "write_depth": 28,
+      "stack": 28,
+      "ram": 172
+    },
+    "mixed": {
+      "flash": 2432,
+      "model": 1952,
+      "overhead": 480,
+      "static": 160,
+      "trace_sp": 36,
+      "write_depth": 36,
+      "stack": 36,
+      "ram": 196
+    },
+    "wide": {
+      "flash": 2504,
+      "model": 1952,
+      "overhead": 552,
+      "static": 164,
+      "trace_sp": 36,
+      "write_depth": 36,
+      "stack": 36,
+      "ram": 200
+    }
+  },
+  "models": 90,
+  "predictions": 291600,
+  "scores": 2916000,
+  "disagreements": 0,
+  "seconds_on_host": 33.221225543999935
+}

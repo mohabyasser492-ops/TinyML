@@ -1,0 +1,13 @@
+\section{Introduction}
+Tiny machine learning (TinyML) allows an offline meter reader to classify a small grid of intensity counts on the device. A missing column can remove the loop that distinguishes a nine from a three. A developer can spend a fixed number of bytes on more neurons or retain finer weight values. The training images offer another choice. We can remove a column during training so that the network learns to use the strokes that survive.
+
+Wider low-precision networks are an established design \citep{wrpn}. \citet{chin} show why precision choices should be compared at aligned model sizes. Three details matter for a device. We must count biases and scaling constants, distinguish damage at the center from damage at the edge, and leave room for the instructions that read the weights.
+
+Our baseline trains on intact images. We change only the training mask within a layout and compare all three layouts at the same parameter budget. With column training, the three networks differ by less than one percentage point on damaged inputs. In the mixed model alone, changing from scattered to column erasure gains more than five points. We then compile the same kernel for an emulated microcontroller to measure the storage needed for inference.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item We compare three equally sized integer classifiers and isolate layer precision by converting the same checkpoints at several bit widths (Sections~\ref{mainresults} and~\ref{ablate}).
+\item We control the number of erased pixels, test all eight column positions and analyze paired differences and individual mistakes (Sections~\ref{uncert} and~\ref{failure}).
+\item We verify numerical agreement on an emulated Cortex-M4 and account separately for the parameters, executable code and observed working memory (Section~\ref{armresults}).
+\end{enumerate}

@@ -1,0 +1,41 @@
+\section{Method}\label{method}
+\noindent Figure M1 shows the three alternatives. Each dense layer connects every input to every unit. A rectified linear unit (ReLU) replaces negative hidden values with zero. The last layer returns one score per digit. Figure M2 follows a training run through selection and integer export. Validation selects the rate. Only fitting images determine the quantization scales. The held-out digits then test accuracy and whether the compiled code gives the same scores as Python.
+
+\begin{center}
+\includegraphics[width=.99\linewidth]{figures/architecture.pdf}\par
+\small Figure M1. Each bit width applies to the weights entering that layer. The image is a training example from the University of California, Irvine (UCI) digits collection.\par\medskip
+\includegraphics[width=.99\linewidth]{figures/pipeline.pdf}\par
+\small Figure M2. The primary models follow steps 1--6. Extra precision controls run on the host.
+\end{center}
+\subsection{Problem formulation}
+Each input $x\in\{0,\ldots,16\}^{64}$ represents an $8\times8$ grid in row-major order, with digit $y\in\{0,\ldots,9\}$. Let $C_j$ zero column $j$ for $j=1,\dots,8$ and $C_0$ be the identity. The network has two fully connected ReLU layers followed by ten linear scores. For training set $\mathcal{D}$, parameters $\theta$ and random transformation $T$, we minimize
+\begin{equation}
+  L(\theta)=\frac{1}{|\mathcal D|}\sum_{(x,y)\in\mathcal D}
+  \mathbb E_T\!\left[-\log\operatorname{softmax}\!\left(f_\theta(T(x)/16)\right)_y\right].
+\end{equation}
+Equation (1) penalizes low probability for the true digit after scaling the counts to $[0,1]$. We adapt region masking \citep{cutout,erasing} to a single column. Unaugmented training sets $T=C_0$. In the other arms, $T=C_0$ with probability $1/2$. Otherwise it zeros either a uniformly chosen column or eight distinct positions drawn uniformly without replacement. Each pixel has the same marginal chance of being erased, $1/16$, in both arms. The joint pattern differs. Equal expected pixel coverage need not remove equal amounts of ink from each image.
+
+\subsection{Exact parameter budget}
+Let $d=(64,h_1,h_2,10)$ denote widths and $b_\ell\in\{4,8\}$ denote weight bits in layer $\ell$. We store rows by output neuron, two signed 4-bit values per byte (low nibble first), or one signed 8-bit value per byte. Each layer is followed by 32-bit biases. The two hidden layers each use a 32-bit multiplier. The packed size is
+\begin{equation}\label{bytes}
+ B(d,b)=\sum_{\ell=1}^{3}\left(\left\lceil d_{\ell-1}d_\ell b_\ell/8\right\rceil+4d_\ell\right)+8.
+\end{equation}
+For example, the $29,20$ hidden widths and $4/8/8$ precision need $928+580+200=1{,}708$ weight bytes, 236 bias bytes and 8 multiplier bytes. We chose 1,952 bytes because three contrasting layouts attain it exactly below a limit of 2 kibibytes (KiB). Dimensions and the precision schedule are compiled into the program. The budget excludes instructions, container headers, alignment outside the blob and working random-access memory (RAM).
+
+\subsection{Integer inference}
+We use post-training quantization \citep{white}, adapting integer accumulation \citep{jacob} and multiply-and-shift scaling \citep{hawq3}. For each layer, let $q=2^{b_\ell-1}-1$, $s_w=\max |W_\ell|/q$ and $s_{\rm in}$ be the incoming activation scale. We start at $s_{\rm in}=1/16$, so raw counts serve as input integers. We round $W_\ell/s_w$ to the nearest integer in $[-q,q]$ and round each bias divided by $s_{\rm in}s_w$ to a signed 32-bit value. Conversion uses ties to even. For each hidden layer, $s_{\rm out}$ is the largest corresponding 32-bit floating-point (FP32) ReLU output over clean training inputs divided by 255, with a $10^{-10}$ floor on the maximum. It becomes the next layer's input scale. All trained weight ranges were nonzero.
+
+\begin{center}
+\begin{minipage}{.98\linewidth}
+\hrule\smallskip
+\textbf{Algorithm 1}\quad Inference from the packed byte stream\par\smallskip\hrule
+\begin{enumerate}[label=\arabic*.,nosep,leftmargin=1.5em]
+\item Start with $a=x$. For each layer, decode weights as needed and accumulate
+$z_j=\widehat{b}_j+\sum_i a_i\widehat W_{ij}$ for output unit $j$.
+\item At a hidden layer read $m=\operatorname{round}(2^{24}s_{\rm in}s_w/s_{\rm out})$ from the export. Set $a_j=\min(255,\lfloor (\max(0,z_j)m+2^{23})/2^{24}\rfloor)$.
+\item At the output return the smallest index achieving $\max_j z_j$.
+\end{enumerate}
+\smallskip\hrule
+\end{minipage}
+\end{center}
+\noindent All final scores share a positive scale, so rescaling cannot change the maximizing index. The exporter checks the conservative bound $\max_j|\widehat b_j|+255d_{\ell-1}q<2^{31}$ and checks that the rescaling product plus rounding offset fits signed 64-bit arithmetic. The kernel uses one byte per hidden value, giving $h_1+h_2$ bytes of hidden buffers. The input and output arrays add 64 and 40 bytes. The emulated program also stores a four-byte class output, alignment padding and a stack (Appendix~\ref{armdetail}).

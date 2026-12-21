@@ -1,0 +1,160 @@
+{
+  "tools": {
+    "ziglang": "0.13.0",
+    "unicorn": "2.1.4",
+    "pyelftools": "0.32"
+  },
+  "commands": {
+    "narrow": [
+      "-m",
+      "ziglang",
+      "cc",
+      "-target",
+      "thumb-freestanding-eabi",
+      "-mcpu=cortex_m4",
+      "-Os",
+      "-g",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlib",
+      "-fno-stack-protector",
+      "-fno-sanitize=all",
+      "-fno-unwind-tables",
+      "-DH1=20",
+      "-DH2=16",
+      "-DBITS=888",
+      "board.c",
+      "-Wl,-T,memory.ld,-e,reset",
+      "-o",
+      "narrow.elf"
+    ],
+    "mixed": [
+      "-m",
+      "ziglang",
+      "cc",
+      "-target",
+      "thumb-freestanding-eabi",
+      "-mcpu=cortex_m4",
+      "-Os",
+      "-g",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlib",
+      "-fno-stack-protector",
+      "-fno-sanitize=all",
+      "-fno-unwind-tables",
+      "-DH1=29",
+      "-DH2=20",
+      "-DBITS=488",
+      "board.c",
+      "-Wl,-T,memory.ld,-e,reset",
+      "-o",
+      "mixed.elf"
+    ],
+    "wide": [
+      "-m",
+      "ziglang",
+      "cc",
+      "-target",
+      "thumb-freestanding-eabi",
+      "-mcpu=cortex_m4",
+      "-Os",
+      "-g",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlib",
+      "-fno-stack-protector",
+      "-fno-sanitize=all",
+      "-fno-unwind-tables",
+      "-DH1=40",
+      "-DH2=16",
+      "-DBITS=444",
+      "board.c",
+      "-Wl,-T,memory.ld,-e,reset",
+      "-o",
+      "wide.elf"
+    ]
+  },
+  "flash": 16384,
+  "sram": 4096,
+  "builds": {
+    "narrow": {
+      "symbols": {
+        "": 0,
+        "board.c": 0,
+        "$t.0": 134217792,
+        "tiny_predict": 134217813,
+        "halt": 134217793,
+        "reset": 134217795,
+        "predicted": 536871052,
+        "model": 134218184,
+        "image": 536870912,
+        "scratch": 536870976,
+        "scores": 536871012,
+        "vectors": 134217728,
+        "stack_top": 536875008
+      },
+      "sections": {
+        ".vectors": 64,
+        ".text": 360,
+        ".ARM.exidx": 32,
+        ".model": 1952,
+        ".bss": 144
+      },
+      "static": 144,
+      "used": 2408
+    },
+    "mixed": {
+      "symbols": {
+        "": 0,
+        "board.c": 0,
+        "$t.0": 134217792,
+        "tiny_predict": 134217813,
+        "halt": 134217793,
+        "reset": 134217795,
+        "predicted": 536871068,
+        "model": 134218208,
+        "image": 536870912,
+        "scratch": 536870976,
+        "scores": 536871028,
+        "vectors": 134217728,
+        "stack_top": 536875008
+      },
+      "sections": {
+        ".vectors": 64,
+        ".text": 384,
+        ".ARM.exidx": 32,
+        ".model": 1952,
+        ".bss": 160
+      },
+      "static": 160,
+      "used": 2432
+    },
+    "wide": {
+      "symbols": {
+        "": 0,
+        "board.c": 0,
+        "$t.0": 134217792,
+        "tiny_predict": 134217813,
+        "halt": 134217793,
+        "reset": 134217795,
+        "predicted": 536871072,
+        "model": 134218280,
+        "image": 536870912,
+        "scratch": 536870976,
+        "scores": 536871032,
+        "vectors": 134217728,
+        "stack_top": 536875008
+      },
+      "sections": {
+        ".vectors": 64,
+        ".text": 456,
+        ".ARM.exidx": 32,
+        ".model": 1952,
+        ".bss": 164
+      },
+      "static": 164,
+      "used": 2504
+    }
+  }
+}

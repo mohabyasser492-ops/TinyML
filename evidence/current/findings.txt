@@ -1,0 +1,9 @@
+The narrow layout has the highest mean masked accuracy (94.80%). The narrow layout needs the fewest multiply-accumulates (1,760).
+
+Wide minus narrow on clean inputs is -0.86 percentage points. The Holm-adjusted p-value is 0.2402.
+
+For the mixed network, masking columns during training changes masked accuracy from 87.05% to 94.54% (+7.49 points). The change relative to scattered erasure is +5.21 points.
+
+The most difficult missing column for the mixed column-trained model is 3. Its most frequent error is 8 read as 1. That pair occurs 29 times across 6 distinct images.
+
+C and Python disagreed on 0 of 8,748,000 integer scores.

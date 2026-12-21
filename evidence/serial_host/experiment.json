@@ -1,0 +1,76 @@
+{
+  "widths": {
+    "narrow": [
+      20,
+      16
+    ],
+    "mixed": [
+      29,
+      20
+    ],
+    "wide": [
+      40,
+      16
+    ]
+  },
+  "primary": {
+    "narrow": "888",
+    "mixed": "488",
+    "wide": "444"
+  },
+  "controls": {
+    "narrow": [
+      "fp",
+      "444"
+    ],
+    "mixed": [
+      "fp",
+      "888",
+      "444",
+      "484",
+      "448"
+    ],
+    "wide": [
+      "fp",
+      "888"
+    ]
+  },
+  "conditions": [
+    "clean",
+    "pixels",
+    "column"
+  ],
+  "seeds": [
+    11,
+    23,
+    37,
+    41,
+    53,
+    67,
+    79,
+    83,
+    97,
+    101
+  ],
+  "rates": [
+    0.003,
+    0.01
+  ],
+  "epochs": 80,
+  "batch": 64,
+  "mask_probability": 0.5,
+  "split_seeds": [
+    2026,
+    2027
+  ],
+  "bootstrap": [
+    918,
+    5000
+  ],
+  "payload_bytes": 1952,
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "matplotlib": "3.10.8",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "training_workers": 1
+}

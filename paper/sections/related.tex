@@ -1,0 +1,12 @@
+\section{Related Work}
+\paragraph{Memory on a device.}
+MCUNet searches for networks and schedules their execution jointly \citep{mcunet}. MCUNetV2 reduces peak memory by processing patches \citep{mcu2}. QuantMCU reduces the repeated work that patches create \citep{tao}. A portable interpreter adds workload-dependent overhead \citep{david}, and specialized kernels can improve throughput \citep{cmsis}. Following the separation of quality and system measurements in MLPerf Tiny \citep{mlperf}, we measure accuracy and memory separately.
+
+\paragraph{Precision and width.}
+Memory constraints can guide layer precision directly \citep{rusci} or through reinforcement learning \citep{auto,haq}. Other choices use curvature \citep{hawq}, calibration data \citep{pandey} or nested representations \citep{nest}. The apparent advantage of mixing bits depends on which alternatives one permits. \citet{chin} find that changing channel counts can favor uniform precision at matched size. We test both options and charge for every bias and scaling multiplier.
+
+\paragraph{Integer conversion.}
+Quantization during training can learn activation ranges \citep{pact}. Conversion after training can equalize channel ranges \citep{equal}, optimize rounding \citep{adaround} or reconstruct blocks \citep{brecq}. Surveys describe the extra choices these introduce \citep{survey,white}. We fix the rounding rule so a change in width does not silently change the conversion algorithm.
+
+\paragraph{Research gap.}
+Cutout removes squares \citep{cutout}. Random Erasing already compares regions with pixel noise \citep{erasing}. Corruption benchmarks show that clean performance alone can hide failures \citep{hendrycks,xiao}, and degraded calibration data do not consistently help detection \citep{karimov}. These results leave a specific design choice open for a small digit reader. We measure how much a contiguous mask helps at fixed storage by matching its area, fill value and probability to scattered erasure. We test all column positions and check compiled memory use. Appendix~\ref{lit} compares all 28 sources in Tables R1--R4.

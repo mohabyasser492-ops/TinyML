@@ -1,0 +1,10 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "workers": 4,
+  "runs": 180,
+  "mean_fit_s": 0.22743868277222531,
+  "sd_fit_s": 0.039861198997710436,
+  "summed_fit_s": 40.93896289900056,
+  "train_command_wall_s": 10.82559722699989
+}

@@ -1,0 +1,22 @@
+\section{Experimental Setup}\label{setup}
+\paragraph{Research questions (RQs).}
+\textbf{RQ1} asks whether widening a 4-bit network improves clean accuracy over an equally sized 8-bit network, and whether mixed precision helps when a column is lost.
+\textbf{RQ2} asks how much the mask geometry and each later layer's precision matter.
+\textbf{RQ3} asks which missing columns and digit pairs cause errors.
+Before training, we fixed the layouts, endpoints and eight paired tests in \texttt{PROTOCOL.md}. We chose the mixed network for detailed analysis and seed 11 for demonstrations independently of observed rankings. A later engineering test asks whether the three programs fit the same flash and static RAM (SRAM) limits. This extension leaves the eight planned tests unchanged.
+
+\paragraph{Data and split.}
+We use \href{https://scikit-learn.org/1.8/modules/generated/sklearn.datasets.load_digits.html}{scikit-learn's digits data}, the 1,797-example test partition of the original UCI collection.\footnote{E. Alpaydin and C. Kaynak (1998), \href{https://doi.org/10.24432/C50P49}{Optical Recognition of Handwritten Digits}, UCI Machine Learning Repository, \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. We repartition the data, normalize counts and show masked derivatives.}
+The counts summarize non-overlapping $4\times4$ blocks of larger bitmaps. We treat this subset as a standalone dataset. Stratified sampling holds out 360 images for testing (split seed 2026), then 360 for validation (2027), leaving 1,077 for fitting. All 1,797 input vectors are distinct. The partition is image-level and may share writers. Our scores cannot be compared directly with the original UCI writer-disjoint protocol.
+
+\paragraph{Baselines and optimization.}
+We compare an all-8-bit narrow model, a mixed model retaining 8 bits in its last two layers and an all-4-bit wide model. All use unsigned 8-bit hidden activations. We also evaluate floating-point and fixed-width conversion controls. A NumPy implementation uses FP32 backpropagation and the adaptive moment estimation optimizer (Adam) \citep{adam}. Each layout and training condition receives the same two learning rates, ten paired seeds, 80 epochs and batch size 64. We choose the rate maximizing the ten-seed mean of the final float validation score $(A_0+A_m)/2$, breaking ties toward the lower rate. All conversions reuse those checkpoints. No test example is used for calibration, rate choice or checkpoint selection. Appendix~\ref{hyper} specifies the optimizer. Figure~\ref{fig:loss} tracks all 80 epochs.
+
+\paragraph{Metrics.}
+For $N=360$ test images let $A_j=100N^{-1}\sum_i\mathbf{1}\{\hat y(C_jx_i)=y_i\}$. We report clean accuracy $A_0$ and masked accuracy $A_m=\frac18\sum_{j=1}^8A_j$. Each original digit contributes equally. The eight views of one image are correlated. We use top-1 accuracy because test counts range from 35 to 37 per class. We also count dense multiply-accumulates (MACs), $\sum_\ell d_{\ell-1}d_\ell$, excluding decoding and rescaling. All accuracy spreads are sample standard deviations (SD) over ten seeds.
+
+\paragraph{Compute and code.}
+On a Linux x86-64 host with an AMD EPYC 9V74 central processing unit (CPU), four workers completed 180 fits in 10.83 seconds. Mean fit time was $0.227\pm0.040$ seconds, totaling 40.94 worker-seconds. We repeated the study from random initialization in a single-worker notebook and reproduced all 90 selected parameter sets. Appendix~\ref{diag} separates the timings of each run. All training ran on the CPU.
+
+\paragraph{Cortex-M4 setup.}
+We compiled the C kernel to Thumb code with \href{https://pypi.org/project/ziglang/0.13.0/}{Zig 0.13.0} at \texttt{-Os} and read the linked Executable and Linkable Format (ELF) sections with \href{https://pypi.org/project/pyelftools/0.32/}{pyelftools 0.32}. \href{https://pypi.org/project/unicorn/2.1.4/}{Unicorn 2.1.4} emulated a Cortex-M4 with a generic map of 16\,KiB flash and 4\,KiB SRAM. For every input we restored the core state, initialized SRAM, wrote the 64 input counts and started the reset handler. We checked the ten signed output scores and the predicted digit against Python. Appendix~\ref{armdetail} describes the instrumentation.

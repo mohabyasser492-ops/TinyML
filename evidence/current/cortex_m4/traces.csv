@@ -1,0 +1,10 @@
+Layout,Image ID,True digit,ARM guess,Instruction visits,SP depth B
+Narrow,1424,9,9,17721,28
+Narrow,743,4,4,17735,28
+Narrow,1602,3,8,17741,28
+Mixed,1424,9,9,33628,36
+Mixed,743,4,7,33652,36
+Mixed,1602,3,8,33658,36
+Wide,1424,9,9,46308,36
+Wide,743,4,4,46297,36
+Wide,1602,3,8,46290,36

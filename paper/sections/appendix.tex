@@ -1,0 +1,91 @@
+\section{Reproducibility Checklist}
+\begin{enumerate}
+\item \textbf{Claims. Yes.} Tables~\ref{tab:matched}--\ref{tab:contrasts} support the accuracy and storage claims. Sections~\ref{mainresults} and~\ref{armresults} report host and ARM agreement. Appendix~\ref{armdetail} shows memory and trace data.
+\item \textbf{Limitations. Yes.} The Limitations section describes the single split, corruption specificity, restricted search and absence of physical measurements.
+\item \textbf{Theory. Not applicable.} We make no general theorem claim. Equation~\eqref{bytes} counts bytes directly. Section~\ref{method} states the integer range checks and the common-scale assumption for the final argmax.
+\item \textbf{Experimental details. Yes.} Section~\ref{setup} and Appendix~\ref{hyper} give splitting, validation, rates, seeds, epochs and optimizer settings.
+\item \textbf{Statistical reporting. Yes.} Accuracy spreads use sample SD with divisor nine. Section~\ref{uncert} describes paired tests and image intervals, each with its own scope.
+\item \textbf{Compute. Yes.} Section~\ref{setup} and Appendix~\ref{diag} give CPU details, worker counts and timings. The simulation gives no on-board timing.
+\item \textbf{Code and data. Yes, in the accompanying archive.} The companion notebook trains from scratch using the raw digits distributed with scikit-learn. Appendices~\ref{diag} and~\ref{armdetail} map outputs to cells. The companion repository includes the source, a tagged Git snapshot and regeneration commands.
+\item \textbf{Licences. Yes.} Section~\ref{setup} credits the UCI authors, licence and modifications. The package includes dependency and data notices. The models were fitted from scratch.
+\item \textbf{Broader impact. Yes.} Limitations covers erroneous readings, human checks and the boundary between a simulation and an operational system.
+\item \textbf{LLM use. Yes.} The disclosure before the references describes use from study design to drafting and the need for human verification.
+\end{enumerate}
+
+\section{Hyperparameters}\label{hyper}
+Table~\ref{tab:hyper} reports validation choices from $\{0.003,0.01\}$. Each cell is the result of comparing two ten-seed averages. The seeds are 11, 23, 37, 41, 53, 67, 79, 83, 97 and 101. We use NumPy's default generator with each seed for initialization and with $[\mathrm{seed},k]$ for shuffling, selecting examples to mask and selecting mask positions ($k=1,2,3$). We draw each weight from a zero-mean Gaussian with variance $2/d_{\rm in}$, including the final layer, and set biases to zero. All 80 epochs shuffle the training indices and keep the final partial batch. Adam uses constant learning rate, $\beta_1=0.9,\ \beta_2=0.999,\ \epsilon=10^{-8}$, bias correction, no decay and no early stopping. The bootstrap seed is 918.
+\begin{table}[htbp]\centering
+\caption{Validation-selected rates for each layout and training mask. All conversions inherit the float checkpoint for their condition.}\label{tab:hyper}
+\small\begin{tabular}{@{}llrrr@{}}\toprule
+Layout & Dimensions & None & Scattered & Column\\\midrule
+\tableinput tables/hyper.tex 
+\bottomrule\end{tabular}
+\end{table}
+\clearpage
+\section{Additional Results}\label{extra}
+Table~\ref{tab:extra} includes all conversion controls. Within the wide network, changing FP32 to 4-bit weights with 8-bit activations costs about two masked points under column training. The same network at 8-bit weights stays within 0.05 points of its floating-point mean but exceeds the matched budget by 1,680 bytes. Figure~\ref{fig:cm} localizes the classification errors for the mixed design.
+\begin{table}[htbp]\centering
+\caption{Masked accuracy (\%, ten-seed mean $\pm$ SD) for all layouts, conversions and training masks. FP32 storage counts raw weights and biases. Only the 1,952-byte rows match the primary budget.}\label{tab:extra}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+Layout & Bits & Bytes & None & Scattered & Column\\\midrule
+\tableinput tables/extended.tex 
+\bottomrule\end{tabular}
+\end{table}
+\begin{figure}[htbp]\centering
+\includegraphics[width=.62\linewidth]{figures/confusion.pdf}
+\caption{Row percentages with column 3 missing, pooled across ten seeds for the column-trained mixed model. Values below 0.5\% are blank. Rounding can affect row totals. The 350 predictions for digit 8 come from 35 distinct test images.}\label{fig:cm}
+\end{figure}
+
+\clearpage
+\section{Training and quantization diagnostics}\label{diag}
+The companion notebook \texttt{TinyML\_Cortex\_M4.ipynb} starts from raw count grids. Sections 1--5 implement stratified splitting, masking, the forward pass, cross-entropy, backpropagation and Adam updates. A central finite-difference check at one coordinate per weight and bias array verifies the gradients to within $10^{-6}$. Sections 6--8 calibrate, quantize, pack and decode the model. Sections 9--14 evaluate predictions, verify C outputs and compute the paired statistics.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.99\linewidth]{figures/learning_curves.pdf}
+\caption{Training cross-entropy for each selected rate across 80 epochs. Lines show ten-seed means and bands show one sample SD. The vertical scale is logarithmic.}\label{fig:loss}
+\end{figure}
+
+\noindent Figure~\ref{fig:loss} illustrates why we select rates on validation performance. In the mixed layout, mean final training loss was 0.0032 with intact inputs, 0.0716 with scattered erasure and 0.0281 with column erasure. Clean-only training achieved the lowest training loss and the lowest masked accuracy. The objectives use different input distributions.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.83\linewidth]{figures/weight_rounding.pdf}
+\caption{First-layer weights of the mixed model trained with column erasure, seed 11. The same 1,856 weights are rounded at each precision. The diagonal represents exact reconstruction.}\label{fig:round}
+\end{figure}
+
+\noindent The horizontal bands in Figure~\ref{fig:round} show distinct float weights sharing a code. Reconstructing with the layer scale yields root mean squared error 0.04416 at four bits and 0.00246 at eight bits. More precise weights cost 928 extra bytes in this layer. The ten-seed masked accuracy gain is 0.53 points (Table~\ref{tab:precision}). The single-seed weight error and the aggregate classification difference measure different quantities.
+
+\paragraph{Compute records.}
+The original four-worker run took 10.83 seconds to train, 2.12 to evaluate and 5.52 to check host C scores. The first single-worker notebook took 44.57, 2.70 and 5.58 seconds. Adding emulation gave a separate run of 45.04, 2.49 and 5.54 seconds plus 33.22 seconds for the Arm sweep. The current rerun took \input{tables/times} These are host times. The sweep includes Python checks. All four runs agree on the accuracy tables.
+
+\clearpage
+\section{Cortex-M4 memory and instruction traces}\label{armdetail}
+Notebook Section 16 compiles one program per layout, fills a reserved slot with each model and starts the core at the reset vector. The host supplies one input at a time. Flash totals exclude host-only debug symbols.
+
+\begin{table}[htbp]\centering
+\caption{Memory in bytes for the emulated inference program. Overhead includes 64 vector bytes, 32 linked metadata bytes and 360, 384 or 456 code bytes. Observed SRAM is static storage plus the observed stack depth. The program allocates no heap.}\label{tab:memory}
+\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+&\multicolumn{3}{c}{Flash}&\multicolumn{3}{c}{SRAM}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Layout & Model & Overhead & Total & Static & Stack & Observed\\\midrule
+\tableinput tables/memory.tex 
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.95\linewidth]{figures/arm_memory.pdf}
+\caption{The dashed lines indicate illustrative limits of 2,048 flash bytes and 192 SRAM bytes. The emulator itself provides 16\,KiB flash and 4\,KiB SRAM.}\label{fig:memory}
+\end{figure}
+
+\noindent Static SRAM includes input, hidden buffers, scores, class output and padding. We filled unused SRAM with \texttt{0xA5} and tracked the deepest changed byte. This can miss untouched space and writes equal to the fill value. Table~\ref{tab:memory} takes the larger of that depth and the stack-pointer (SP) change sampled before each instruction in the nine traces below.
+
+\begin{table}[htbp]\centering
+\caption{Column-trained models at seed 11 with column 3 missing. Each group uses the same three images as Figure~\ref{fig:cases}. Each visit is one emulator instruction-hook event. The last column reports the largest observed drop in SP, in bytes.}\label{tab:traces}
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Layout & Image ID & True & Predicted & Visits & SP depth\\\midrule
+\tableinput tables/traces.tex 
+\bottomrule\end{tabular}
+\end{table}
+\noindent On a Linux CPU runtime, Section 16.5 runs one case, 16.6 records traces, 16.7 checks 90 exports and 16.8--16.9 calculate memory margins. Section 19 packages the data tables and build flags.

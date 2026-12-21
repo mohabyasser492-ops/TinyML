@@ -1,0 +1,8 @@
+{
+  "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+  "models": 270,
+  "inputs": 3240,
+  "logits": 8748000,
+  "disagreements": 0,
+  "seconds": 5.306260851000161
+}

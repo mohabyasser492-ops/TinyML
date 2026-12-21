@@ -1,0 +1,188 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,graphicx}
+\definecolor{ink}{HTML}{122F3D}
+\definecolor{jade}{HTML}{00756A}
+\definecolor{muted}{HTML}{456171}
+\definecolor{mint}{HTML}{A6E8D8}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=jade}
+\setbeamercolor{footline}{fg=muted}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{\vspace{.42cm}\par\bfseries\large\insertframetitle\par}
+\setbeamertemplate{footline}{\hspace{1cm}\scriptsize TinyML\hspace{.4cm} / \hspace{.4cm} Digit recognition\hfill\insertframenumber\hspace{1cm}\vspace{.34cm}}
+\newcommand{\lead}[1]{{\color{jade}\bfseries #1}}
+\newcommand{\source}[1]{\par\vspace{.26cm}{\scriptsize\color{muted}\itshape #1\par}}
+\renewcommand{\arraystretch}{1.3}
+\begin{document}
+{\setbeamercolor{background canvas}{bg=ink}
+\begin{frame}[plain]
+\color{white}
+{\color{mint}\bfseries Alamein International University}\par{\small Faculty of Computer Science and Engineering}\par\vspace{.45cm}
+{\fontsize{28}{32}\selectfont\bfseries TinyML at 1,952 bytes\par}
+\vspace{.24cm}{\large Recognizing handwritten digits with a missing column}\par
+\vspace{.54cm}
+\small
+\begin{tabular}{@{}lr@{}}
+Mohab Yasser Mustafa & 23101492\\
+Fares Ayman Soliman & 23101436\\
+Ethar Ahmed Mohamed Abdeltawab & 23101369\\
+Mayar Ahmed Elsayed Bekhit Amer & 23102154
+\end{tabular}
+\note{Ask the audience to imagine reading a digit with one vertical strip missing. The model must run offline.}
+\end{frame}}
+\begin{frame}{What should a small digit reader store?}
+\large A wider network can use fewer bits per weight. Does that help when one column of an image disappears?\par
+\vspace{.7cm}
+\begin{columns}[onlytextwidth,T]
+\column{.46\linewidth}
+\lead{Prior work}\par\small
+Width can offset some loss of precision. Comparing models at equal storage makes the trade-off visible.
+\column{.48\linewidth}
+\lead{Our experiment}\par\small
+We fix the exact byte count, erase each possible column and test whether the shape of training masks matters.
+\end{columns}
+\source{Mishra et al. (2017), Chin et al. (2020) and Zhong et al. (2017). See the paper's Related Work.}
+\note{The empirical extension combines exact packing with a positional fault test. We do not claim to have invented quantization or erasure.}
+\end{frame}
+\begin{frame}{Each test digit has nine versions}
+\begin{columns}[onlytextwidth,c]
+\column{.44\linewidth}
+{\fontsize{32}{37}\selectfont\color{jade}\bfseries 1,797}\par
+handwritten digits\par\vspace{.5cm}
+\begin{tabular}{@{}lr@{}}
+Training & 1,077\\
+Validation & 360\\
+Test & 360\\
+\end{tabular}
+\column{.52\linewidth}
+\lead{Intact image}\par
+An $8\times8$ grid holds 64 counts from 0 to 16.\par\vspace{.45cm}
+\lead{Eight damaged images}\par
+We zero each column in turn. The resulting 2,880 masked views come from the same 360 test images.
+\end{columns}
+\source{E. Alpaydin and C. Kaynak, UCI Optical Recognition of Handwritten Digits (1998), CC BY 4.0.}
+\note{The subset comes from scikit-learn. It is repartitioned at image level, so the same writer can appear in multiple splits.}
+\end{frame}
+\begin{frame}{Three networks use the same 64 inputs}
+\centering
+\includegraphics[width=.99\linewidth]{../paper/figures/architecture.pdf}
+\par\vspace{.38cm}\raggedright
+We initialize every weight from scratch. Each hidden layer sets negative outputs to zero. The last layer scores the ten possible digits.
+\source{Paper, Figure M1. Training example from UCI Optical Recognition of Handwritten Digits, CC BY 4.0.}
+\note{Read the middle row. The first hidden layer has 29 units. Its input weights use four bits after conversion. The other layers use eight. We use full precision for training.}
+\end{frame}
+\begin{frame}{Each model stores 1,952 bytes of parameters}
+\centering
+\begin{tabular}{@{}lcrrr@{}}
+\toprule
+Layout & Hidden units & Weight bits & Weight bytes & MACs\\\midrule
+Narrow & 20, 16 & 8/8/8 & 1,760 & 1,760\\
+Mixed & 29, 20 & 4/8/8 & 1,708 & 2,636\\
+Wide & 40, 16 & 4/4/4 & 1,680 & 3,360\\\bottomrule
+\end{tabular}
+\par\vspace{.55cm}
+\raggedright
+\lead{The mixed model} uses 1,708 bytes for weights, 236 for biases and 8 for two scaling values. Code and working memory need extra space.
+\source{Paper, Equation 2 and Table 1. Each MAC multiplies two numbers and adds the product to a running sum.}
+\note{Each pair of 4-bit weights shares a byte. We use 8-bit hidden activations and 32-bit accumulators. The design compiles layer sizes into the code.}
+\end{frame}
+\begin{frame}{Training masks control which pixels disappear}
+\centering
+\includegraphics[width=.99\linewidth]{../paper/figures/pipeline.pdf}
+\par\vspace{.32cm}\raggedright
+Each augmented policy has a 50\% chance of setting eight pixels to zero. The pixels form a column or occupy eight scattered positions.
+\source{Paper, Figure M2 and Section 4. Each position has a 1 in 16 chance of selection.}
+\note{The clean baseline leaves every count unchanged. We pair ten seeds across conditions and choose between two rates using only validation scores. This keeps all 360 test images separate.}
+\end{frame}
+\begin{frame}{The narrow model uses the fewest operations}
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Layout & Clean accuracy & Masked accuracy & MACs\\\midrule
+Narrow & $96.81\pm0.60\%$ & $94.80\pm0.26\%$ & 1,760\\
+Mixed & $96.89\pm0.47\%$ & $94.54\pm0.57\%$ & 2,636\\
+Wide & $95.94\pm1.25\%$ & $93.82\pm0.95\%$ & 3,360\\\bottomrule
+\end{tabular}
+\par\vspace{.55cm}
+\raggedright We trained all three models with missing columns. The narrow and mixed models differ by just 0.26 percentage points on masked inputs. The adjusted test does not establish a difference.
+\source{Paper, Tables 1 and 4. Values show means and sample standard deviations over ten seeds.}
+\note{Wide versus narrow under masking gave adjusted p = 0.0586. This is insufficient to declare a win at 0.05. MACs do not equal time.}
+\end{frame}
+\begin{frame}{Column training improves masked accuracy by 7.49 pts}
+\begin{columns}[onlytextwidth,c]
+\column{.56\linewidth}
+\begin{tabular}{@{}lr@{}}
+\toprule Training mask & Masked accuracy\\\midrule
+None & 87.05\%\\
+Scattered pixels & 89.33\%\\
+Column & \textbf{94.54\%}\\\bottomrule
+\end{tabular}
+\column{.40\linewidth}
+\lead{Mixed model}\par
+The advantage over scattered erasure is 5.21 points. Clean accuracy changes from 97.00\% without masks to 96.89\% with column training.
+\end{columns}
+\par\vspace{.6cm}
+\small Both masked comparisons have a Holm-adjusted $p$-value of 0.0156.
+\source{Paper, Tables 2 and 4. Each mean uses ten seeds.}
+\note{The image-bootstrap interval for the gain over no masks runs from 6.60 to 8.36 points. All eight views of each image stay together.}
+\end{frame}
+\begin{frame}{The third column is most important for the clean baseline}
+\centering
+\includegraphics[width=.87\linewidth]{../paper/figures/columns.pdf}
+\source{Paper, Figure 1. Error bars show one sample standard deviation across ten seeds for the mixed model.}
+\note{Read column three from bottom to top. Accuracy rises from 69.03 percent without erasure to 92.89 percent with matched training. The outer columns matter less.}
+\end{frame}
+\begin{frame}{Preserving the last layer costs only 100 bytes}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Weight bits & Bytes & Masked accuracy & Change from 4/8/8\\\midrule
+4/8/8 & 1,952 & 94.54\% & Reference\\
+4/8/4 & 1,852 & 93.63\% & $-0.91$ pts\\
+4/4/8 & 1,662 & 93.48\% & $-1.06$ pts\\
+4/4/4 & 1,562 & 92.31\% & $-2.23$ pts\\\bottomrule
+\end{tabular}
+\par\vspace{.48cm}
+These conversions use the same trained weights and hidden widths. The output layer has 200 weights, so four extra bits per weight cost 100 bytes.
+\source{Paper, Table 3. Differences use unrounded means for ten column-trained mixed checkpoints.}
+\note{These are descriptive ablations. The three primary designs vary precision and width together. This table changes precision alone.}
+\end{frame}
+\begin{frame}{A missing stroke can change the prediction}
+\centering
+\includegraphics[width=.81\linewidth]{../paper/figures/examples.pdf}
+\source{Paper, Figure 2. UCI digits, CC BY 4.0. The orange stripe marks the simulated loss. Seed 11.}
+\note{Open the offline demo. Pick the three example buttons in order. Column training rescues a nine, both models fail on a four, and the augmented model misreads a three.}
+\end{frame}
+\begin{frame}{All integer scores match the Python reference}
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Test & Exports & Predictions & Score comparisons\\\midrule
+C on the host & 270 & 874,800 & 8,748,000\\
+Cortex-M4 emulator & 90 & 291,600 & 2,916,000\\\bottomrule
+\end{tabular}
+\par\vspace{.53cm}\raggedright
+Each prediction produces ten scores. The emulator checks the 90 primary models from the host test.\par\medskip
+\lead{Agreement checks the implementation.} The programs can still agree on the wrong digit, as they did on image 1602.
+\source{Paper, Sections 5.1 and 5.5, Table 8. Each model processed 360 digits in nine views.}
+\note{Linux GCC compiles the host code. Zig builds the Arm image, and Unicorn executes it. Each layout predicted eight for the damaged three in the selected trace.}
+\end{frame}
+\begin{frame}{The smallest program needs 2,408 flash bytes}
+\centering
+\includegraphics[width=.95\linewidth]{../paper/figures/arm_memory.pdf}
+\par\vspace{.12cm}\raggedright\small
+All three programs fit the emulator. Only the narrow model fits a tighter example budget of 2,560 flash bytes and 192 bytes of working memory.
+\source{Paper, Table 7 and Figure 6. Dashed lines mark 2,048 flash bytes and 192 SRAM bytes.}
+\note{For narrow, 1,952 plus 456 is 2,408. Static buffers need 144 bytes and observed stack use is 28 bytes. The 192-byte test leaves 20 bytes. Interrupts could need more.}
+\end{frame}
+\begin{frame}{What would we deploy first?}
+\lead{Test the narrow 8-bit model on a physical board.}\par
+It reaches 94.80\% masked accuracy, uses 172 observed bytes of working memory and has the smallest compiled image.\par\vspace{.42cm}
+\lead{Check whether the training gain transfers.}\par
+Our split can share writers. Test new writers and real sensor faults, then measure latency and energy on the device.\par\vspace{.45cm}
+{\small Questions and discussion}
+\source{Paper, Tables 1, 2 and 7 and the Limitations section.}
+\note{The emulator counts instructions. Clock cycles, energy, battery life and real peak stack usage still need physical measurements. A different processor could change the recommendation.}
+\end{frame}
+\end{document}

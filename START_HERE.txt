@@ -1,0 +1,25 @@
+Alamein International University
+Faculty of Computer Science and Engineering
+
+TinyML digit recognition with missing columns
+Private coursework package
+
+Start with docs/TinyML_Team_Guide.pdf for assignments, rehearsal and the hand-in checklist.
+
+Open paper/main.pdf for the named paper. Its conclusion ends on page 8.
+The remaining pages contain limitations, responsibilities, disclosure, references and appendices.
+
+Open TinyML_Cortex_M4.ipynb in Google Colab on a CPU. It contains all code and recorded outputs.
+Section 19 generates the paper and source files. A full repeat run needs no saved model.
+
+Open talk/talk.pdf for the 12-minute talk. Four students each have three minutes.
+Open TinyML_Demo.html and TinyML_Test_Explorer.html locally for demonstrations.
+Open docs/TinyML_Research_Links.pdf for the 28 academic records.
+See evidence/current for the notebook run and simulation records.
+
+The unzipped distribution includes TinyML_LaTeX.zip for Overleaf and TinyML.bundle for Git.
+The clone command and the personal actions remaining are in docs/Submission.md.
+For a private local history, use git clone TinyML.bundle TinyML-review from the extracted TinyML folder.
+The clone omits the two distribution ZIP and bundle extras. Everything needed to rebuild is tracked.
+
+The named source and the Git history contain student IDs. Keep this package private.

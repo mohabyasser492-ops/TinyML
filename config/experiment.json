@@ -1,0 +1,11 @@
+{
+  "seeds": [11, 23, 37, 41, 53, 67, 79, 83, 97, 101],
+  "test_split_seed": 2026, "validation_split_seed": 2027,
+  "test_size": 360, "validation_size": 360,
+  "architectures": {"narrow": [20,16], "mixed": [29,20], "wide": [40,16]},
+  "primary": {"narrow":"888", "mixed":"488", "wide":"444"},
+  "controls": {"narrow": ["fp","444"], "mixed": ["fp","888","444","484","448"], "wide": ["fp","888"]},
+  "bytes": 1952, "epochs": 80, "batch": 64,
+  "rates": [0.003,0.01], "augmentation": ["clean","pixels","column"], "mask_probability": 0.5,
+  "bootstrap_seed": 918, "bootstrap_samples": 5000
+}

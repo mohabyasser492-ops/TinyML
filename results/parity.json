@@ -1,0 +1,8 @@
+{
+  "models": 270,
+  "inputs_per_model": 3240,
+  "predictions": 874800,
+  "logits": 8748000,
+  "disagreements": 0,
+  "seconds": 5.5210809479999625
+}

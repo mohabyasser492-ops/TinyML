@@ -1,0 +1,88 @@
+\section{Results and Analysis}
+\subsection{Compute cost at equal storage (RQ1)}\label{mainresults}
+With column training, the wide 4-bit network scored 0.86 points below narrow on clean inputs (adjusted $p=0.2402$) and required 1.91 times as many MACs. Table~\ref{tab:matched} shows that the narrow model has the highest masked mean and lowest MAC count. The mixed model has the highest clean mean by only 0.08 points over narrow. The 0.26-point masked advantage for narrow and the clean difference are both inconclusive after adjustment (Section~\ref{uncert}). For this task the narrow layout is a reasonable choice when minimizing MACs matters.
+
+\begin{table}[htbp]\centering
+\caption{All three networks use 1,952 bytes and column training. Widths list the two hidden layers. Clean and masked accuracies are percentages, mean $\pm$ SD over ten seeds.}\label{tab:matched}
+\small\begin{tabular}{@{}lccrrr@{}}\toprule
+Layout & Widths & Bits & MACs & Clean & Masked\\\midrule
+\tableinput tables/matched.tex 
+\bottomrule\end{tabular}
+\end{table}
+
+We compiled the C99 kernel with the GNU Compiler Collection (GCC) 14.2 at \texttt{-O2} and compared its ten accumulators to NumPy's integer implementation on 270 packed variants, each evaluated on $360\times9$ inputs. All 8,748,000 values agreed. This tests packing, signs, indexing and rounding on the host. Both paths use the same exported parameters, so agreement cannot establish that the calibration rule is optimal.
+
+\subsection{Training geometry and layer precision (RQ2)}\label{ablate}
+Table~\ref{tab:training} holds the deployed layout fixed within each group. Column training raises masked accuracy by 7.38, 7.49 and 7.52 points for narrow, mixed and wide models, respectively. The scattered control helps less in each case. For mixed precision the difference between column and scattered training is 5.21 points, although both erase eight pixels at the same probability. The mixed model's clean mean decreases by 0.11 points relative to no erasure. Scattered training yields the highest clean mean for two layouts. The choice therefore depends on whether the expected failure has this geometry.
+
+\begin{table}[htbp]\centering
+\caption{Effect of training masks at fixed storage. Each cell is mean $\pm$ SD accuracy (\%) across ten seeds. Scattered and column masks have identical pixel counts.}\label{tab:training}
+\small\begin{tabular}{@{}llrr@{}}\toprule
+Layout & Training mask & Clean & Masked\\\midrule
+\tableinput tables/training.tex 
+\bottomrule\end{tabular}
+\end{table}
+
+Table~\ref{tab:precision} holds the $29,20$ widths and trained weights fixed. Starting from $4/8/8$, reducing the output weights to 4 bits saves 100 bytes and costs 0.91 masked points on average. Reducing only the second layer saves 290 bytes and costs 1.06 points. Reducing both saves 390 bytes and costs 2.23 points. The first layer behaves differently. Replacing the first 8-bit layer of $8/8/8$ by 4-bit weights saves 928 bytes at a cost of 0.53 masked points. Figure~\ref{fig:round} illustrates the first-layer rounding error. These are descriptive conversion effects. The full FP32 model uses 5.52 times the mixed payload and scores 0.57 masked points higher.
+
+\begin{table}[htbp]\centering
+\caption{Post-training conversions of the same column-trained mixed architecture. Accuracy in percent over ten seeds. The final two rows exceed the matched budget.}\label{tab:precision}
+\small\begin{tabular}{@{}lrrr@{}}\toprule
+Weight bits & Bytes & Clean & Masked\\\midrule
+\tableinput tables/precision.tex 
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{Paired uncertainty}\label{uncert}
+Table~\ref{tab:contrasts} separates two questions. First, for this split, how stable is the difference to training randomness? We take the ten paired seed differences, enumerate all $2^{10}$ sign assignments and count the fraction whose absolute mean is at least the observed magnitude. This two-sided test assumes independent, sign-symmetric paired differences under the null, conditional on the chosen rate. Holm adjustment controls the eight planned comparisons at 0.05 under valid individual tests. Rate selection across seeds and the small seed count warrant caution.
+
+Second, how stable is each difference to the test images? We average paired differences over the fitted seeds and resample 360 image indices with replacement 5,000 times. All views of an image stay together. The 2.5th and 97.5th percentiles are marginal intervals conditional on these fits. They omit writer clustering and training variability. Thus, wide versus narrow under masking has an image interval below zero but an adjusted seed $p=0.0586$. Failure to reject does not establish equivalence. Both training-mask contrasts survive adjustment ($p=0.0156$ each). Among the six layout tests, only mixed versus wide on clean images does so.
+
+\begin{table}[htbp]\centering
+\caption{Paired differences in percentage points, first minus second. The first six contrasts use column training. The last two use the mixed layout. Intervals resample images. Adjusted $p$-values test differences across seeds.}\label{tab:contrasts}
+\small\begin{tabular}{@{}llrrr@{}}\toprule
+Contrast & Endpoint & Difference & 95\% image interval & Holm $p$\\\midrule
+\tableinput tables/contrasts.tex 
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{Location and failure cases (RQ3)}\label{failure}
+Figure~\ref{fig:columns} shows why the average is incomplete. Removing the third column from the left drops unaugmented mixed accuracy to $69.03\pm4.58\%$. Scattered masks recover part of that loss ($78.92\pm2.53\%$), while matched training reaches $92.89\pm1.10\%$. The outermost columns are much less consequential. The pattern is consistent with centered writing that leaves little stroke information at the edges. We did not test a causal model of writing position.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.94\linewidth]{figures/columns.pdf}
+\caption{Mixed-layout accuracy by missing column. Points average ten seeds and bars show one sample SD. Column training reduces the troughs at positions 3 and 5.}\label{fig:columns}
+\end{figure}
+
+Column 3 remains the lowest mean for the column-trained mixed model. Relative to clean predictions it changes $16.3\pm3.0$ correct decisions per seed into errors and $1.9\pm1.0$ errors into correct decisions. The most frequent off-diagonal pair is $8\to1$, with 29 occurrences in 350 repeated predictions of eights, concentrated in six distinct images. Removing part of a loop can leave a central vertical stroke. The confusion matrix in Appendix~\ref{extra} also shows eights mistaken for threes and nines.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.77\linewidth]{figures/examples.pdf}
+\caption{Seed 11 examples from the UCI digits subset. The stripe outlines the erased column. Both training arms classified each clean input correctly. From left to right, column training fixes an error, leaves one unresolved and introduces one. We take the first test-order example in each category.}\label{fig:cases}
+\end{figure}
+
+In Figure~\ref{fig:cases}, column training recovers a nine that the baseline reads as three. Both models misread the four as seven. In the last case, training introduces an error, changing a correct three to eight. These selected cases illustrate possible outcomes.
+
+
+\subsection{Cortex-M4 execution and memory use}\label{armresults}
+\paragraph{Numerical agreement.}
+We tested all 90 primary exports, covering three layouts, three training policies and ten seeds. Each program processed 360 originals and 2,880 masked views. Across 291,600 inferences, all 2,916,000 integer scores and all predicted classes agreed with Python. This reproduces Tables~\ref{tab:matched} and~\ref{tab:training} on the emulated core. The 180 additional integer precision controls ran only in the host comparison. The two checks overlap and do not supply independent accuracy samples.
+
+\paragraph{From parameters to flash.}
+A 2\,KiB flash allowance leaves 96 bytes after storing the parameters. The three programs need another 456, 480 and 552 bytes respectively for vectors, instructions and linked metadata. The narrow image occupies 2,408 bytes, mixed 2,432 and wide 2,504 (Table~\ref{tab:memory}). All fit the emulated target. Even the smallest exceeds a hypothetical 2,048-byte total flash limit by 360 bytes.
+
+\paragraph{Working memory.}
+Static buffers and the observed stack together used 172 bytes for narrow, 196 for mixed and 200 for wide. At a hypothetical allowance of 192 SRAM bytes, narrow had 20 bytes to spare, mixed exceeded it by four and wide by eight (Figure~\ref{fig:memory}). With 2,560 flash bytes and 192 SRAM bytes, only narrow met both limits in this test. This screening calculation cannot guarantee that an application with drivers and interrupts would fit.
+
+\paragraph{Instruction traces.}
+The traces in Table~\ref{tab:traces} connect the memory test to the three examples in Figure~\ref{fig:cases}. For image 743, narrow and wide recovered the four, while mixed returned seven. For image 1602, all three returned eight instead of three. On image 1424 all recovered the nine, with 17,721 instruction visits for narrow, 33,628 for mixed and 46,308 for wide. These visits count execution hooks. A hardware timer would be needed to rank latency.
+
+\paragraph{Where the extra bytes go.}
+Wide saves 80 weight bytes relative to narrow, but its 20 extra first-layer neurons require 80 more bias bytes. With both parameter blocks fixed at 1,952 bytes, the 96-byte gap in their flash totals comes entirely from the compiled instructions.
+
+\section{Conclusion}
+For this digit reader, training on the expected fault mattered more than reallocating the same 1,952 parameter bytes. Training the mixed model with missing columns raised masked accuracy from 87.05\% to 94.54\%. This gain exceeded that from scattered erasure by 5.21 percentage points, even though the two policies removed the same number of pixels at the same frequency. Widening the 4-bit network did not improve mean accuracy over narrow. 
+
+We would test the narrow 8-bit model first on a physical device. It had the lowest MAC count, smallest executable and lowest observed SRAM use. Its masked accuracy was close to mixed, and the paired comparison did not establish a difference. The smallest compiled program still required 2,408 flash bytes. A design with only 2\,KiB available would need to reduce the model or code further.
+
+The next experiment should hold out entire writers and collect real failures from a sensor. On a physical board, a useful comparison would record compiler settings, flash use, peak SRAM including interrupts, latency over repeated inferences and energy per prediction. This would test whether the smaller program also gives a practical advantage in deployment.

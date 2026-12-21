@@ -1,0 +1,11 @@
+{
+  "narrow_clean": 0.003,
+  "narrow_pixels": 0.003,
+  "narrow_column": 0.003,
+  "mixed_clean": 0.003,
+  "mixed_pixels": 0.003,
+  "mixed_column": 0.003,
+  "wide_clean": 0.003,
+  "wide_pixels": 0.003,
+  "wide_column": 0.003
+}

@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TinyML • Missing column experiment</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6f5;color:#142c37;font:16px/1.5 system-ui,sans-serif;margin:0}main{width:min(1040px,95%);margin:32px auto}header{border-bottom:1px solid #cbd5d5;padding-bottom:20px}h1{font-size:clamp(26px,4vw,42px);letter-spacing:-1.4px;line-height:1.12;margin:8px 0}p{margin:8px 0}.tag,label,.label{font-weight:700;font-size:13px;color:#12695e}button,select{background:#fff;color:#163548;font:inherit;border:1px solid #a7b9b8;padding:8px 10px;border-radius:7px;cursor:pointer}button:hover{background:#e0f1ec}button.active{background:#123945;color:#fff}button:focus-visible,select:focus-visible{outline:3px solid orange}section{display:grid;grid-template-columns:minmax(240px,360px) 1fr;gap:5%;align-items:start;padding:24px 0}#grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#253444;padding:3px;border-radius:8px;touch-action:none;overflow:hidden}#grid div{aspect-ratio:1;cursor:crosshair}#grid .off{background:repeating-linear-gradient(45deg,#66390c,#66390c 4px,#986632 4px,#986632 6px)!important}.tools,#cols,#cases{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#cols button{flex:1;padding:8px 6px}#net{width:100%;display:block;margin:5px 0 18px}#id{margin:0 0 10px}table{width:100%;text-align:left;border-collapse:collapse;margin:20px 0}td,th{border-bottom:1px solid #d1dbd9;padding:10px 3px}td:nth-child(n+2),th:nth-child(n+2){text-align:center}td strong{font-size:25px}td.ok{color:#037164}td.bad{color:#a14a15}details,footer{font-size:14px;color:#455961;border-top:1px solid #cbd5d5;padding-top:14px}footer{margin-top:22px}a{color:#086656}.muted{font-size:14px;color:#455961}summary{cursor:pointer} @media(max-width:740px){main{margin:15px auto;padding:0 8px}section{display:block}#grid{max-width:330px;margin:auto}article{margin-top:20px}th,td{font-size:14px}.tools button{font-size:14px}}
+</style></head><body><main>
+<header><div class="tag">TinyML &nbsp; / &nbsp; Offline inference</div><h1>Can the model still read this digit?</h1><p>Remove one column and compare three training strategies. Each classifier uses 1,952 bytes of model data.</p></header>
+<section><div><p id="id"></p><div id="grid" aria-label="Eight by eight digit values. Drag to draw."></div>
+<div class="tools"><button id="prev">Previous</button><button id="next">Next</button><button id="reset">Restore</button><button id="clear">Clear</button></div>
+<div class="muted">Draw on the grid or try a held-out example. The striped column is missing.</div></div>
+<article><label for="net">Network layout</label><select id="net"><option value="mixed">Mixed · 4/8/8 bits · 2,636 MACs</option><option value="narrow">Narrow · 8/8/8 bits · 1,760 MACs</option><option value="wide">Wide · 4/4/4 bits · 3,360 MACs</option></select>
+<div class="label">Missing column</div><div id="cols"></div>
+<table><thead><tr><th>Training mask</th><th>Intact</th><th>Selected input</th></tr></thead><tbody id="out"></tbody></table>
+<div class="label">Examples from Figure 2</div><div id="cases"></div>
+<p class="muted" id="explain"></p></article></section>
+<details><summary>How does it work?</summary><p>These are nine real checkpoints from seed 11. Every prediction unpacks the trained weights locally. It applies two integer ReLU layers and chooses the largest of ten output scores. No server or camera is involved. The paper averages ten seeds, so one checkpoint can differ from the paper average.</p><p>Each input contains 64 values from 0 to 16. The scattered model learned from eight randomly removed pixels. The column model learned from eight missing pixels in a straight line. Each training corruption occurred with probability 0.5. Freehand drawings are outside the evaluation protocol.</p></details>
+<footer>Digits from <a href="https://doi.org/10.24432/C50P49">Alpaydin and Kaynak, UCI (1998)</a> via scikit-learn, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The demo displays and masks a repartitioned subset.</footer></main>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id);
+for(let n of Object.values(data.nets)){const w=Uint8Array.from(atob(n.b64),c=>c.charCodeAt(0));n.bytes=w;n.view=new DataView(w.buffer)}
+function predict(n,input){
+ let a=input,off=0;
+ for(let l=0;l<3;l++){
+  let width=l===2?10:n.width[l],b=Number(n.bits[l]),bp=off+Math.ceil(a.length*width*b/8),end=bp+4*width;
+  let scale=l===2?0:n.view.getUint32(end,true),res=[];
+  for(let j=0;j<width;j++){let s=n.view.getInt32(bp+4*j,true);
+   for(let i=0;i<a.length;i++){
+    let k=j*a.length+i,v=b===8?n.view.getInt8(off+k):((n.bytes[off+(k>>1)]>>(4*(k&1)))&15);
+    if(b===4&&v>=8)v-=16;s+=v*a[i];
+   }
+   res.push(l===2?s:Math.min(255,Math.floor((Math.max(0,s)*scale+8388608)/16777216)));
+  }
+  a=res;off=end+(l===2?0:4);
+ }
+ return a.indexOf(Math.max(...a));
+}
+let index=0,col=3,x=[],edited=false;
+function load(i){index=(i+data.samples.length)%data.samples.length;x=data.samples[index].x.slice();edited=false;update()}
+function update(){
+ const origin=data.samples[index],net=el('net').value;
+ el('id').textContent=edited?'Custom input':'True digit '+origin.label+'   /   Test image '+origin.id;
+ const masked=x.map((v,i)=>i%8===col-1?0:v);
+ [...el('grid').children].forEach((node,i)=>{node.style.background='rgb('+[12+14*x[i],27+14*x[i],42+13*x[i]].join(',')+')';node.className=i%8===col-1?'off':''});
+ [...el('cols').children].forEach((b,i)=>{b.className=col===i?'active':'';b.setAttribute('aria-pressed',col===i)});
+ el('out').innerHTML='';const predictions=[];
+ for(let [k,label] of [['clean','None'],['pixels','Scattered pixels'],['column','Column']]){
+  const n=data.nets[net+'_'+k];let row=el('out').insertRow();row.insertCell().textContent=label;
+  for(let v of [x,masked]){let p=predict(n,v),c=row.insertCell();if(v===masked)predictions.push(p);
+   c.innerHTML='<strong>'+p+'</strong>'+(edited?'':p===origin.label?' ✓':' ×'); c.className=edited?'':p===origin.label?'ok':'bad'}
+ }
+ el('explain').textContent=edited?'Freehand input has no known label.':predictions.filter(v=>v===origin.label).length+' of 3 models recognize the selected input. Each row uses seed 11.';
+}
+for(let i=0;i<64;i++){let d=document.createElement('div');d.dataset.pixel=i;el('grid').append(d)}
+for(let i=0;i<=8;i++){let b=document.createElement('button');b.textContent=i||'Intact';b.onclick=()=>{col=i;update()};el('cols').append(b)}
+for(const id of data.cases){let b=document.createElement('button');b.textContent='Image '+id;b.onclick=()=>{col=3;el('net').value='mixed';load(data.samples.findIndex(s=>s.id===id))};el('cases').append(b)}
+el('prev').onclick=()=>load(index-1);el('next').onclick=()=>load(index+1);el('reset').onclick=()=>load(index);
+el('net').onchange=update;el('clear').onclick=()=>{x.fill(0);edited=true;col=0;update()};
+function paint(e){if(e.buttons!==1)return;const i=Number(document.elementFromPoint(e.clientX,e.clientY)?.dataset.pixel);if(!Number.isInteger(i))return;
+ x[i]=16;edited=true;update()}
+el('grid').onpointerdown=paint; el('grid').onpointermove=paint;
+el('cases').firstChild.click();
+</script></body></html>

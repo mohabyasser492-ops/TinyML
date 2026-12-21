@@ -1,0 +1,57 @@
+{
+  "worst_column": 3,
+  "clean_to_wrong": [
+    17,
+    11,
+    17,
+    15,
+    18,
+    22,
+    18,
+    13,
+    17,
+    15
+  ],
+  "wrong_to_right": [
+    3,
+    1,
+    1,
+    2,
+    2,
+    2,
+    1,
+    1,
+    4,
+    2
+  ],
+  "common_pair": [
+    8,
+    1
+  ],
+  "common_count": 29,
+  "class_total": 350,
+  "distinct_images": 6,
+  "examples": [
+    {
+      "outcome": "Fixed",
+      "index": 1424,
+      "truth": 9,
+      "unaugmented": 3,
+      "augmented": 9
+    },
+    {
+      "outcome": "Both wrong",
+      "index": 743,
+      "truth": 4,
+      "unaugmented": 7,
+      "augmented": 7
+    },
+    {
+      "outcome": "Introduced",
+      "index": 1602,
+      "truth": 3,
+      "unaugmented": 3,
+      "augmented": 8
+    }
+  ]
+}
